@@ -12,3 +12,8 @@
 - Measurements clear on disconnect.
 - Fixed wrong message for parallel lines; added narrow angle warning.
 - Indonesian and English text.
+
+## 0.3.0
+- Automatic mode reads the Eye's flight direction; manual aiming is still available.
+- Ranked candidates with probabilities and Nether coordinates.
+- Draggable, resizable HUD saved between sessions.

@@ -28,9 +28,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "build-${{ github.run_number }}"
-          build/libs/neyy-stronghold-0.2.0.jar
+          build/libs/neyy-stronghold-0.3.0.jar
           --target "${{ github.sha }}"
-          --title "Neyy Stronghold 0.2.0 (build ${{ github.run_number }})"
+          --title "Neyy Stronghold 0.3.0 (build ${{ github.run_number }})"
           --notes "Minecraft 1.21.1, Fabric, butuh Fabric API."
       - name: Save build log on failure
         if: failure()

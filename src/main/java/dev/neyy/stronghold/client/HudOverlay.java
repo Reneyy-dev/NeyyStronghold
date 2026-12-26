@@ -4,41 +4,38 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 
-import java.util.List;
-
 public final class HudOverlay {
-    enum Side { LEFT, RIGHT, OFF }
-
-    static Side side = Side.LEFT;
-
     private HudOverlay() {
     }
 
     public static void register() {
-        HudRenderCallback.EVENT.register((context, tickCounter) -> render(context));
+        HudRenderCallback.EVENT.register((context, tickCounter) -> {
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client.player == null || client.currentScreen != null || client.options.hudHidden
+                    || client.getDebugHud().shouldShowDebugHud()
+                    || !Settings.hudVisible || NeyyStrongholdClient.SESSION.size() == 0) {
+                return;
+            }
+            render(context, client);
+        });
     }
 
-    private static void render(DrawContext context) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.world == null || client.currentScreen != null
-                || client.options.hudHidden || client.getDebugHud().shouldShowDebugHud()
-                || side == Side.OFF || NeyyStrongholdClient.SESSION.size() == 0) {
-            return;
-        }
+    static int left(int screenWidth) {
+        int free = Math.max(0, screenWidth - Math.round(Table.WIDTH * Settings.hudScale));
+        return Math.min(free, Math.round(Settings.hudX * screenWidth));
+    }
 
-        List<StatusLines.Line> lines = StatusLines.build(client);
-        int width = 0;
-        for (StatusLines.Line line : lines) {
-            width = Math.max(width, client.textRenderer.getWidth(line.text()));
-        }
-        width += 12;
+    static int top(int screenHeight) {
+        int free = Math.max(0, screenHeight - Math.round(Table.height() * Settings.hudScale));
+        return Math.min(free, Math.round(Settings.hudY * screenHeight));
+    }
 
-        int x = side == Side.LEFT ? 4 : context.getScaledWindowWidth() - width - 4;
-        // Sits below the status effect icons and most launcher buttons along the top edge.
-        int y = 56;
-        context.fill(x, y, x + width, y + lines.size() * 11 + 7, 0xB0101620);
-        for (int i = 0; i < lines.size(); i++) {
-            context.drawText(client.textRenderer, lines.get(i).text(), x + 6, y + 5 + i * 11, lines.get(i).color(), true);
-        }
+    static void render(DrawContext context, MinecraftClient client) {
+        context.getMatrices().push();
+        context.getMatrices().translate((float) left(context.getScaledWindowWidth()),
+                (float) top(context.getScaledWindowHeight()), 0.0f);
+        context.getMatrices().scale(Settings.hudScale, Settings.hudScale, 1.0f);
+        Table.draw(context, client, 0, 0);
+        context.getMatrices().pop();
     }
 }

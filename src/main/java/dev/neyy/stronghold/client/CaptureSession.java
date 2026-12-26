@@ -1,23 +1,24 @@
 package dev.neyy.stronghold.client;
 
+import dev.neyy.stronghold.client.math.Candidate;
 import dev.neyy.stronghold.client.math.EyeMeasurement;
-import dev.neyy.stronghold.client.math.TriangulationResult;
-import dev.neyy.stronghold.client.math.Triangulator;
+import dev.neyy.stronghold.client.math.Predictor;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 
 public final class CaptureSession {
     private static final int MAX_MEASUREMENTS = 12;
     private final List<EyeMeasurement> measurements = new ArrayList<>();
+    private List<Candidate> candidates = List.of();
+    private boolean inconsistent;
 
-    public boolean add(double x, double z, double yawDegrees) {
+    public boolean add(EyeMeasurement measurement) {
         if (measurements.size() >= MAX_MEASUREMENTS) {
             return false;
         }
-        measurements.add(new EyeMeasurement(x, z, yawDegrees));
+        measurements.add(measurement);
+        recalculate();
         return true;
     }
 
@@ -26,22 +27,29 @@ public final class CaptureSession {
             return false;
         }
         measurements.remove(measurements.size() - 1);
+        recalculate();
         return true;
     }
 
     public void clear() {
         measurements.clear();
+        recalculate();
+    }
+
+    private void recalculate() {
+        candidates = Predictor.rank(measurements, 3);
+        inconsistent = !candidates.isEmpty() && Predictor.inconsistent(measurements, candidates.get(0));
     }
 
     public int size() {
         return measurements.size();
     }
 
-    public List<EyeMeasurement> measurements() {
-        return Collections.unmodifiableList(measurements);
+    public List<Candidate> candidates() {
+        return candidates;
     }
 
-    public Optional<TriangulationResult> result() {
-        return Triangulator.solve(measurements);
+    public boolean inconsistent() {
+        return inconsistent;
     }
 }

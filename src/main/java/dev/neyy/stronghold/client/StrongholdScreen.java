@@ -5,16 +5,11 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
-import java.util.List;
-
-/** Touch panel. In-world taps cannot hit HUD buttons because the cursor is grabbed. */
+/** Touch panel, since in-world taps cannot hit HUD elements while the cursor is grabbed. */
 public final class StrongholdScreen extends Screen {
-    private static final int BUTTON_WIDTH = 150;
-    private static final int BUTTON_HEIGHT = 24;
-    private static final int GAP = 6;
-    private static final int PANEL_HEIGHT = 158;
+    private static final int BUTTON_WIDTH = 106;
+    private static final int PANEL_HEIGHT = 140;
 
-    private Text message = Text.empty();
     private boolean confirmReset;
     private int top;
 
@@ -24,41 +19,41 @@ public final class StrongholdScreen extends Screen {
 
     @Override
     protected void init() {
-        top = Math.max(4, (height - PANEL_HEIGHT) / 2);
-        int left = width / 2 - BUTTON_WIDTH - GAP / 2;
-        int right = width / 2 + GAP / 2;
-        int row = top + 72;
-        int step = BUTTON_HEIGHT + GAP;
+        top = Math.max(2, (height - PANEL_HEIGHT) / 2);
+        int left = width / 2 - BUTTON_WIDTH - 2;
+        int right = width / 2 + 2;
+        int row = top + Table.height() + 6;
 
-        add(Text.translatable("ns.save"), left, row, BUTTON_WIDTH, button -> {
-            message = CaptureService.capture(client);
+        add(Settings.auto ? "ns.button.auto" : "ns.button.manual", left, row, b -> {
+            Settings.auto = !Settings.auto;
+            Settings.save();
             refresh();
         });
-        add(Text.translatable("ns.undo"), right, row, BUTTON_WIDTH, button -> {
-            boolean undone = NeyyStrongholdClient.SESSION.undo();
-            message = Text.translatable(undone ? "ns.undone" : "ns.none");
+        add("ns.edit", right, row, b -> client.setScreen(new EditHudScreen()));
+        add("ns.undo", left, row + 24, b -> {
+            NeyyStrongholdClient.SESSION.undo();
             refresh();
         });
-        add(Text.translatable(confirmReset ? "ns.confirm" : "ns.reset"), left, row + step, BUTTON_WIDTH, button -> {
-            if (!confirmReset) {
+        add(confirmReset ? "ns.confirm" : "ns.reset", right, row + 24, b -> {
+            if (confirmReset) {
+                NeyyStrongholdClient.SESSION.clear();
+                refresh();
+            } else {
                 confirmReset = true;
                 clearAndInit();
-                return;
             }
-            NeyyStrongholdClient.SESSION.clear();
-            message = Text.translatable("ns.cleared");
+        });
+        add(Settings.hudVisible ? "ns.hud.on" : "ns.hud.off", left, row + 48, b -> {
+            Settings.hudVisible = !Settings.hudVisible;
+            Settings.save();
             refresh();
         });
-        add(sideLabel(), right, row + step, BUTTON_WIDTH, button -> {
-            HudOverlay.Side[] sides = HudOverlay.Side.values();
-            HudOverlay.side = sides[(HudOverlay.side.ordinal() + 1) % sides.length];
-            refresh();
-        });
-        add(Text.translatable("ns.close"), left, row + step * 2, BUTTON_WIDTH * 2 + GAP, button -> close());
+        add("ns.close", right, row + 48, b -> close());
     }
 
-    private void add(Text label, int x, int y, int buttonWidth, ButtonWidget.PressAction action) {
-        addDrawableChild(ButtonWidget.builder(label, action).dimensions(x, y, buttonWidth, BUTTON_HEIGHT).build());
+    private void add(String key, int x, int y, ButtonWidget.PressAction action) {
+        addDrawableChild(ButtonWidget.builder(Text.translatable(key), action)
+                .dimensions(x, y, BUTTON_WIDTH, 22).build());
     }
 
     private void refresh() {
@@ -66,23 +61,10 @@ public final class StrongholdScreen extends Screen {
         clearAndInit();
     }
 
-    private static Text sideLabel() {
-        return Text.translatable("ns.side." + HudOverlay.side.name().toLowerCase(java.util.Locale.ROOT));
-    }
-
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        if (client.player == null || client.world == null) {
-            return;
-        }
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, top, StatusLines.ACCENT);
-        List<StatusLines.Line> lines = StatusLines.build(client);
-        for (int i = 0; i < lines.size(); i++) {
-            context.drawCenteredTextWithShadow(textRenderer, lines.get(i).text(), width / 2, top + 13 + i * 11,
-                    lines.get(i).color());
-        }
-        context.drawCenteredTextWithShadow(textRenderer, message, width / 2, top + 59, StatusLines.WARN);
+        Table.draw(context, client, (width - Table.WIDTH) / 2, top);
     }
 
     @Override

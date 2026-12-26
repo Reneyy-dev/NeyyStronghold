@@ -8,7 +8,7 @@ import net.minecraft.text.Text;
 /** Touch panel, since in-world taps cannot hit HUD elements while the cursor is grabbed. */
 public final class StrongholdScreen extends Screen {
     private static final int BUTTON_WIDTH = 106;
-    private static final int PANEL_HEIGHT = 140;
+    private static final int PANEL_HEIGHT = 150;
 
     private boolean confirmReset;
     private int top;

@@ -4,6 +4,7 @@ import dev.neyy.stronghold.client.math.EyeMeasurement;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EyeOfEnderEntity;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -30,6 +31,16 @@ final class EyeTracker {
         }
     }
 
+    static void clear() {
+        EYES.clear();
+    }
+
+    private static void notify(MinecraftClient client, String key) {
+        if (client.player != null) {
+            client.player.sendMessage(Text.translatable(key), true);
+        }
+    }
+
     // The last position sent by the server, free of client-side motion prediction.
     private static Vec3d synced(Entity entity) {
         return entity.getTrackedPosition().withDelta(0, 0, 0);
@@ -52,11 +63,22 @@ final class EyeTracker {
             Vec3d end = synced(eye);
             double dx = end.x - start.x;
             double dz = end.z - start.z;
-            if (Math.hypot(dx, dz) < 4.0 || !World.OVERWORLD.equals(client.world.getRegistryKey())) {
+            if (!World.OVERWORLD.equals(client.world.getRegistryKey())) {
+                continue;
+            }
+            // A short flight means the stronghold is almost underfoot and gives no usable bearing.
+            if (Math.hypot(dx, dz) < 4.0) {
+                notify(client, "ns.read.short");
                 continue;
             }
             double yaw = Math.toDegrees(Math.atan2(-dx, dz));
-            NeyyStrongholdClient.SESSION.add(new EyeMeasurement(start.x, start.z, yaw, SIGMA));
+            CaptureSession session = NeyyStrongholdClient.SESSION;
+            if (!session.add(new EyeMeasurement(start.x, start.z, yaw, SIGMA))) {
+                notify(client, "ns.full");
+                continue;
+            }
+            ThrowLog.write(start.x, start.z, end.x, end.z, yaw, session.candidates());
+            notify(client, "ns.saved");
         }
     }
 }

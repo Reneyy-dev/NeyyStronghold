@@ -20,3 +20,10 @@
 
 ## 0.3.1
 - Auto mode reads synced Eye positions with a tighter tolerance, and ranking now accounts for the Eye pointing to the nearest stronghold.
+
+## 0.4.0
+- Faster ranking, mainly in manual mode.
+- Distance is correct in the Nether; added turn direction.
+- Chance is rounded down and never shown as 100%.
+- Feedback after each throw, and a throw log for calibration.
+- Session reset on disconnect runs on the client thread.

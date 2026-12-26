@@ -40,6 +40,22 @@ class PredictorTest {
     }
 
     @Test
+    void turnDirectionFollowsMinecraftYaw() {
+        var target = new Candidate(-1004, -4, 1.0);
+
+        assertEquals(90.0, target.turnFrom(0, 0, 0), 1.0e-9);
+        assertEquals(-90.0, target.turnFrom(0, 0, 180), 1.0e-9);
+        assertEquals(0.0, target.turnFrom(0, 0, 450), 1.0e-9);
+    }
+
+    @Test
+    void chanceIsNeverShownAsCertain() {
+        assertEquals(">99.9%", new Candidate(0, 0, 1.0).chance());
+        assertEquals("93.9%", new Candidate(0, 0, 0.9399).chance());
+        assertEquals("<0.1%", new Candidate(0, 0, 0.0).chance());
+    }
+
+    @Test
     void noPriorInsideFirstRing() {
         assertEquals(0.0, Predictor.prior(100, 100));
     }

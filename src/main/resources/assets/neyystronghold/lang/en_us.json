@@ -31,5 +31,11 @@
   "ns.bigger": "Bigger",
   "ns.opacity": "Background",
   "ns.done": "Done",
-  "ns.drag": "Drag the table anywhere"
+  "ns.drag": "Drag the table anywhere",
+  "ns.again": "Throw once more to confirm",
+  "ns.here": "You are here, dig down",
+  "ns.ahead": "Go straight",
+  "ns.right": "Turn right %s deg",
+  "ns.left": "Turn left %s deg",
+  "ns.read.short": "Very close, walk toward it"
 }

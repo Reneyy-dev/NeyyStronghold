@@ -31,5 +31,11 @@
   "ns.bigger": "Besarkan",
   "ns.opacity": "Latar",
   "ns.done": "Selesai",
-  "ns.drag": "Geser tabel ke mana saja"
+  "ns.drag": "Geser tabel ke mana saja",
+  "ns.again": "Lempar sekali lagi biar pasti",
+  "ns.here": "Sudah sampai, gali turun",
+  "ns.ahead": "Lurus terus",
+  "ns.right": "Belok kanan %s derajat",
+  "ns.left": "Belok kiri %s derajat",
+  "ns.read.short": "Sudah sangat dekat, ikuti Eye"
 }

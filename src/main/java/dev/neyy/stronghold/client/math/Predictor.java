@@ -1,6 +1,7 @@
 package dev.neyy.stronghold.client.math;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -12,6 +13,8 @@ public final class Predictor {
     private static final double BIOME_SHIFT = 112.0;
     private static final double SEARCH_RADIUS = 24500.0;
     private static final double STEP = 12.0;
+    private static final double REACH_BIN = 8.0;
+    private static final double MAX_REACH = 26000.0;
 
     private Predictor() {
     }
@@ -40,8 +43,33 @@ public final class Predictor {
         return Math.max(0.0, overlap) / 1536.0;
     }
 
+    /** Share of a whole ring closer than reach, tabulated because it does not depend on the candidate. */
+    private static double ringShare(double[] table, double px, double pz, double reach, double inner) {
+        double position = reach / REACH_BIN;
+        int low = (int) position;
+        for (int bin = low; bin <= low + 1; bin++) {
+            if (table[bin] < 0) {
+                double sum = 0.0;
+                for (int i = 0; i < 90; i++) {
+                    sum += closerFraction(px, pz, bin * REACH_BIN, 2.0 * Math.PI * i / 90, inner);
+                }
+                table[bin] = sum / 90;
+            }
+        }
+        return table[low] + (table[low + 1] - table[low]) * (position - low);
+    }
+
+    private static double[][] emptyTables(double px, double pz) {
+        int bins = (int) ((MAX_REACH + 2 * Math.hypot(px, pz)) / REACH_BIN) + 4;
+        double[][] tables = new double[RING_COUNTS.length][bins];
+        for (double[] table : tables) {
+            Arrays.fill(table, -1.0);
+        }
+        return tables;
+    }
+
     /** Log probability that no other stronghold is closer to the player than this candidate. */
-    static double logNearest(double px, double pz, double x, double z) {
+    private static double logNearest(double[][] tables, double px, double pz, double x, double z) {
         double reach = Math.hypot(x - px, z - pz);
         double radius = Math.hypot(x, z);
         double angle = Math.atan2(z, x);
@@ -60,11 +88,8 @@ public final class Predictor {
                     result += Math.log(Math.max(1.0e-9, 1.0 - f));
                 }
             } else {
-                double sum = 0.0;
-                for (int i = 0; i < 90; i++) {
-                    sum += closerFraction(px, pz, reach, 2.0 * Math.PI * i / 90, inner);
-                }
-                result += count * Math.log(Math.max(1.0e-9, 1.0 - sum / 90));
+                double share = ringShare(tables[ring], px, pz, reach, inner);
+                result += count * Math.log(Math.max(1.0e-9, 1.0 - share));
             }
         }
         return result;
@@ -117,14 +142,17 @@ public final class Predictor {
 
         // The nearest-stronghold term is costly, so only chunks that fit the angles get it.
         double cutoff = best - 30.0;
+        List<double[][]> tables = throwsList.stream().map(m -> emptyTables(m.x(), m.z())).toList();
         best = Double.NEGATIVE_INFINITY;
         for (int i = 0; i < chunks.size(); i++) {
             double score = scores.get(i);
             if (score < cutoff) {
                 score = Double.NEGATIVE_INFINITY;
             } else {
-                for (EyeMeasurement m : throwsList) {
-                    score += logNearest(m.x(), m.z(), chunks.get(i)[0], chunks.get(i)[1]) / throwsList.size();
+                for (int t = 0; t < throwsList.size(); t++) {
+                    EyeMeasurement m = throwsList.get(t);
+                    score += logNearest(tables.get(t), m.x(), m.z(), chunks.get(i)[0], chunks.get(i)[1])
+                            / throwsList.size();
                 }
             }
             scores.set(i, score);

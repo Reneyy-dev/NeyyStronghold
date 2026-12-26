@@ -28,7 +28,11 @@ public final class NeyyStrongholdClient implements ClientModInitializer {
 
         HudOverlay.register();
         ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> EyeTracker.onLoad(entity));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> SESSION.clear());
+        // Disconnect fires on the network thread, so the reset is handed to the client thread.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+            SESSION.clear();
+            EyeTracker.clear();
+        }));
 
         // Opening a screen inside the command would be undone when chat closes, so defer to the next tick.
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> dispatcher.register(

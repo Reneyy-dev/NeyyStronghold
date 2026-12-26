@@ -13,7 +13,7 @@ import java.util.Map;
 
 /** Reads each thrown Eye's flight direction, so the player never has to aim. */
 final class EyeTracker {
-    private static final double SIGMA = 0.1;
+    private static final double SIGMA = 0.003;
     private static final Map<Entity, Vec3d> EYES = new HashMap<>();
 
     private EyeTracker() {
@@ -26,8 +26,13 @@ final class EyeTracker {
         }
         // Only eyes that appear on top of the player were thrown by them.
         if (Math.hypot(entity.getX() - client.player.getX(), entity.getZ() - client.player.getZ()) < 3.0) {
-            EYES.put(entity, entity.getPos());
+            EYES.put(entity, synced(entity));
         }
+    }
+
+    // The last position sent by the server, free of client-side motion prediction.
+    private static Vec3d synced(Entity entity) {
+        return entity.getTrackedPosition().withDelta(0, 0, 0);
     }
 
     static void tick(MinecraftClient client) {
@@ -44,8 +49,9 @@ final class EyeTracker {
             }
             iterator.remove();
             Vec3d start = entry.getValue();
-            double dx = eye.getX() - start.x;
-            double dz = eye.getZ() - start.z;
+            Vec3d end = synced(eye);
+            double dx = end.x - start.x;
+            double dz = end.z - start.z;
             if (Math.hypot(dx, dz) < 4.0 || !World.OVERWORLD.equals(client.world.getRegistryKey())) {
                 continue;
             }

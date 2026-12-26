@@ -17,3 +17,6 @@
 - Automatic mode reads the Eye's flight direction; manual aiming is still available.
 - Ranked candidates with probabilities and Nether coordinates.
 - Draggable, resizable HUD saved between sessions.
+
+## 0.3.1
+- Auto mode reads synced Eye positions with a tighter tolerance, and ranking now accounts for the Eye pointing to the nearest stronghold.

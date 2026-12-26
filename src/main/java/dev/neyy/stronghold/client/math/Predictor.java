@@ -6,7 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Bayesian ranking of candidate chunks. No biome snapping or nearest-stronghold correction. */
+/** Bayesian ranking of candidate chunks. No biome snapping. */
 public final class Predictor {
     private static final int[] RING_COUNTS = {3, 6, 10, 15, 21, 28, 36, 9};
     private static final double BIOME_SHIFT = 112.0;
@@ -26,6 +26,48 @@ public final class Predictor {
             }
         }
         return 0.0;
+    }
+
+    /** Fraction of a ring's radial segment at this angle that is closer to the player than reach. */
+    private static double closerFraction(double px, double pz, double reach, double angle, double inner) {
+        double along = px * Math.cos(angle) + pz * Math.sin(angle);
+        double disc = along * along - (px * px + pz * pz) + reach * reach;
+        if (disc <= 0) {
+            return 0.0;
+        }
+        double root = Math.sqrt(disc);
+        double overlap = Math.min(inner + 1536.0, along + root) - Math.max(inner, along - root);
+        return Math.max(0.0, overlap) / 1536.0;
+    }
+
+    /** Log probability that no other stronghold is closer to the player than this candidate. */
+    static double logNearest(double px, double pz, double x, double z) {
+        double reach = Math.hypot(x - px, z - pz);
+        double radius = Math.hypot(x, z);
+        double angle = Math.atan2(z, x);
+        double result = 0.0;
+        for (int ring = 0; ring < RING_COUNTS.length; ring++) {
+            double inner = 1280.0 + 3072.0 * ring;
+            if (reach + Math.hypot(px, pz) <= inner) {
+                break;
+            }
+            int count = RING_COUNTS[ring];
+            boolean own = radius >= inner - BIOME_SHIFT && radius <= inner + 1536.0 + BIOME_SHIFT;
+            if (own) {
+                // Strongholds in one ring are evenly spaced, so the others sit at known angles.
+                for (int k = 1; k < count; k++) {
+                    double f = closerFraction(px, pz, reach, angle + 2.0 * Math.PI * k / count, inner);
+                    result += Math.log(Math.max(1.0e-9, 1.0 - f));
+                }
+            } else {
+                double sum = 0.0;
+                for (int i = 0; i < 90; i++) {
+                    sum += closerFraction(px, pz, reach, 2.0 * Math.PI * i / 90, inner);
+                }
+                result += count * Math.log(Math.max(1.0e-9, 1.0 - sum / 90));
+            }
+        }
+        return result;
     }
 
     public static List<Candidate> rank(List<EyeMeasurement> throwsList, int limit) {
@@ -73,6 +115,22 @@ public final class Predictor {
             }
         }
 
+        // The nearest-stronghold term is costly, so only chunks that fit the angles get it.
+        double cutoff = best - 30.0;
+        best = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < chunks.size(); i++) {
+            double score = scores.get(i);
+            if (score < cutoff) {
+                score = Double.NEGATIVE_INFINITY;
+            } else {
+                for (EyeMeasurement m : throwsList) {
+                    score += logNearest(m.x(), m.z(), chunks.get(i)[0], chunks.get(i)[1]) / throwsList.size();
+                }
+            }
+            scores.set(i, score);
+            best = Math.max(best, score);
+        }
+
         double total = 0.0;
         List<Candidate> result = new ArrayList<>(chunks.size());
         for (int i = 0; i < chunks.size(); i++) {
@@ -90,6 +148,6 @@ public final class Predictor {
     /** True when some throw disagrees with the top candidate by more than four sigma. */
     public static boolean inconsistent(List<EyeMeasurement> throwsList, Candidate top) {
         return throwsList.stream()
-                .anyMatch(m -> Math.abs(m.errorTo(top.x(), top.z())) > 4.0 * m.sigmaDegrees());
+                .anyMatch(m -> Math.abs(m.errorTo(top.x(), top.z())) > Math.max(0.1, 4.0 * m.sigmaDegrees()));
     }
 }

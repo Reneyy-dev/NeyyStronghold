@@ -21,6 +21,16 @@ class PredictorTest {
     }
 
     @Test
+    void findsTargetFromOneSlightlyNoisyThrow() {
+        double yaw = Math.toDegrees(Math.atan2(-1744, 608)) + 0.001;
+        var top = Predictor.rank(List.of(new EyeMeasurement(0, 0, yaw, 0.003)), 1).get(0);
+
+        assertEquals(1744, top.x());
+        assertEquals(608, top.z());
+        assertTrue(top.probability() > 0.9);
+    }
+
+    @Test
     void flagsBadThrow() {
         var bad = new EyeMeasurement(800, 0, 40, 0.1);
         var list = List.of(aim(0, 0, 0.1), aim(1200, 0, 0.1), bad);

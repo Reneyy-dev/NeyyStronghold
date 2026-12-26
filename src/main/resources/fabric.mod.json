@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "neyystronghold",
+  "version": "${version}",
+  "name": "Neyy Stronghold",
+  "description": "A touch-friendly, client-side stronghold triangulation helper for Minecraft 1.21.1.",
+  "authors": [
+    "Neyy"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.neyy.stronghold.client.NeyyStrongholdClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0
+- Initial client-only Fabric 1.21.1 prototype.
+- Touch HUD capture, keyboard capture, undo, and reset.
+- Least-squares triangulation from two or more view-bearing measurements.
+- Session-only measurement storage and movement/dimension safeguards.
+
+## 0.2.0
+- Touch panel with large buttons (G or /ns) replaces the untappable HUD buttons.
+- HUD moved off the status effect icons, hidden with F1 and F3, side selectable.
+- Measurements clear on disconnect.
+- Fixed wrong message for parallel lines; added narrow angle warning.
+- Indonesian and English text.

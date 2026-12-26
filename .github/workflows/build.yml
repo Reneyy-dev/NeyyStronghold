@@ -1,0 +1,44 @@
+name: Build Neyy Stronghold
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build and test
+        run: gradle clean build 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: Publish JAR release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "build-${{ github.run_number }}"
+          build/libs/neyy-stronghold-0.2.0.jar
+          --target "${{ github.sha }}"
+          --title "Neyy Stronghold 0.2.0 (build ${{ github.run_number }})"
+          --notes "Minecraft 1.21.1, Fabric, butuh Fabric API."
+      - name: Save build log on failure
+        if: failure()
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git checkout -B build-log
+          tail -n 150 build.log > BUILD_LOG.txt
+          git add -f BUILD_LOG.txt
+          git commit -m "build log"
+          git push -f origin build-log

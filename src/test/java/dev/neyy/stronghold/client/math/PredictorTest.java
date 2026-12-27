@@ -49,8 +49,8 @@ class PredictorTest {
     }
 
     @Test
-    void chanceIsNeverShownAsCertain() {
-        assertEquals(">99.9%", new Candidate(0, 0, 1.0).chance());
+    void chanceRoundsNearCertainToHundred() {
+        assertEquals("100%", new Candidate(0, 0, 1.0).chance());
         assertEquals("93.9%", new Candidate(0, 0, 0.9399).chance());
         assertEquals("<0.1%", new Candidate(0, 0, 0.0).chance());
     }

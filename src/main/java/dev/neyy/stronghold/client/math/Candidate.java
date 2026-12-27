@@ -14,10 +14,10 @@ public record Candidate(int x, int z, double probability) {
         return Math.IEEEremainder(bearing - yaw, 360.0);
     }
 
-    /** Rounded down, and never shown as certain because the model cannot prove it. */
+    /** Rounded down, except that 99.9% and above reads as 100%. */
     public String chance() {
         if (probability >= 0.999) {
-            return ">99.9%";
+            return "100%";
         }
         if (probability < 0.001) {
             return "<0.1%";

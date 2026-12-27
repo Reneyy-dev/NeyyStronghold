@@ -27,3 +27,7 @@
 - Chance is rounded down and never shown as 100%.
 - Feedback after each throw, and a throw log for calibration.
 - Session reset on disconnect runs on the client thread.
+
+## 0.4.1
+- Auto mode tolerance set to 0.001 degrees from measured in-game throws.
+- 99.9% and above is shown as 100%.

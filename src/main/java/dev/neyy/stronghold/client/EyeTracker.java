@@ -14,7 +14,7 @@ import java.util.Map;
 
 /** Reads each thrown Eye's flight direction, so the player never has to aim. */
 final class EyeTracker {
-    private static final double SIGMA = 0.003;
+    private static final double SIGMA = 0.001;
     private static final Map<Entity, Vec3d> EYES = new HashMap<>();
 
     private EyeTracker() {

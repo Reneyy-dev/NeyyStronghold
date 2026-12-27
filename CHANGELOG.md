@@ -31,3 +31,7 @@
 ## 0.4.1
 - Auto mode tolerance set to 0.001 degrees from measured in-game throws.
 - 99.9% and above is shown as 100%.
+
+## 0.5.0
+- When the thrown Eye drops as an item, its position is replayed against candidates to confirm the target.
+- Drop readings are logged to neyystronghold-drops.csv.

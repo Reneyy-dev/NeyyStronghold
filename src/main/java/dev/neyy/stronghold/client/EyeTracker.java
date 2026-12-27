@@ -4,7 +4,9 @@ import dev.neyy.stronghold.client.math.EyeMeasurement;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EyeOfEnderEntity;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -17,11 +19,20 @@ final class EyeTracker {
     private static final double SIGMA = 0.001;
     private static final Map<Entity, Vec3d> EYES = new HashMap<>();
 
+    // The item drops about two seconds after the bearing is read.
+    private static final int DROP_WAIT_TICKS = 100;
+    private static EyeMeasurement awaiting;
+    private static int awaitingTicks;
+
     private EyeTracker() {
     }
 
     static void onLoad(Entity entity) {
         MinecraftClient client = MinecraftClient.getInstance();
+        if (entity instanceof ItemEntity) {
+            onDrop(client, entity);
+            return;
+        }
         if (!Settings.auto || !(entity instanceof EyeOfEnderEntity) || client.player == null) {
             return;
         }
@@ -33,6 +44,7 @@ final class EyeTracker {
 
     static void clear() {
         EYES.clear();
+        awaiting = null;
     }
 
     private static void notify(MinecraftClient client, String key) {
@@ -46,7 +58,24 @@ final class EyeTracker {
         return entity.getTrackedPosition().withDelta(0, 0, 0);
     }
 
+    private static void onDrop(MinecraftClient client, Entity item) {
+        if (awaiting == null || Math.hypot(item.getX() - awaiting.x(), item.getZ() - awaiting.z()) > 16.0) {
+            return;
+        }
+        Vec3d drop = synced(item);
+        CaptureSession session = NeyyStrongholdClient.SESSION;
+        boolean confirmed = session.confirm(awaiting, drop.x, drop.z, MathHelper::atan2);
+        ThrowLog.drop(awaiting.x(), awaiting.z(), drop.x, drop.z, confirmed, session.candidates());
+        if (confirmed) {
+            awaiting = null;
+            notify(client, "ns.confirmed");
+        }
+    }
+
     static void tick(MinecraftClient client) {
+        if (awaiting != null && --awaitingTicks <= 0) {
+            awaiting = null;
+        }
         if (client.world == null) {
             EYES.clear();
             return;
@@ -73,12 +102,15 @@ final class EyeTracker {
             }
             double yaw = Math.toDegrees(Math.atan2(-dx, dz));
             CaptureSession session = NeyyStrongholdClient.SESSION;
-            if (!session.add(new EyeMeasurement(start.x, start.z, yaw, SIGMA))) {
+            EyeMeasurement measurement = new EyeMeasurement(start.x, start.z, yaw, SIGMA);
+            if (!session.add(measurement)) {
                 notify(client, "ns.full");
                 continue;
             }
             ThrowLog.write(start.x, start.z, end.x, end.z, yaw, session.candidates());
             notify(client, "ns.saved");
+            awaiting = measurement;
+            awaitingTicks = DROP_WAIT_TICKS;
         }
     }
 }

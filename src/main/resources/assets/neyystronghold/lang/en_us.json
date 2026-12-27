@@ -37,5 +37,6 @@
   "ns.ahead": "Go straight",
   "ns.right": "Turn right %s deg",
   "ns.left": "Turn left %s deg",
-  "ns.read.short": "Very close, walk toward it"
+  "ns.read.short": "Very close, walk toward it",
+  "ns.confirmed": "Confirmed by the Eye drop"
 }

@@ -51,6 +51,8 @@ final class Table {
             status = Text.translatable("ns.bad");
         } else if (session.size() == 0 || candidates.isEmpty()) {
             status = Text.translatable(Settings.auto ? "ns.empty.auto" : "ns.empty.manual");
+        } else if (session.confirmed()) {
+            status = Text.translatable("ns.confirmed");
         } else if (session.size() == 1 && candidates.get(0).probability() < 0.95) {
             status = Text.translatable("ns.again");
         } else {

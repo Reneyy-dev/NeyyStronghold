@@ -37,5 +37,6 @@
   "ns.ahead": "Lurus terus",
   "ns.right": "Belok kanan %s derajat",
   "ns.left": "Belok kiri %s derajat",
-  "ns.read.short": "Sudah sangat dekat, ikuti Eye"
+  "ns.read.short": "Sudah sangat dekat, ikuti Eye",
+  "ns.confirmed": "Pasti, cocok dengan jatuhnya Eye"
 }

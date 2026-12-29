@@ -4,6 +4,22 @@ Neyy Stronghold is a **client-side stronghold triangulation helper** for **Minec
 
 The mod helps you collect Eye of Ender direction readings and use them to estimate a stronghold location. It supports both automatic and manual reading workflows.
 
+## Showcase
+
+Here are in-game captures of Neyy Stronghold running with an Android touch-control layout.
+
+### In-game view and touch controls
+
+![Neyy Stronghold running with touch controls](docs/images/stronghold-showcase-01.gif)
+
+### Eye of Ender observation workflow
+
+![Stronghold tracking during gameplay](docs/images/stronghold-showcase-02.gif)
+
+### Stronghold estimates and panel output
+
+![Neyy Stronghold panel showing estimated locations and distance readings](docs/images/stronghold-showcase-03.gif)
+
 ## Requirements
 
 - Minecraft Java Edition **1.21.1**
